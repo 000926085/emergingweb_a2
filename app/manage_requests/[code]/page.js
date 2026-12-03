@@ -28,13 +28,23 @@ export default async function Requests({params}) {
 
     const warnings = [];
     const dangers = [];
+    
     if (stockAfterApproval < 0) {
         dangers.push(
             `Out of Stock: There are ${totalStock} total units of ${request.item_name} and ${currentlyApproved} are already approved. No units remain to approve this request.`
         );
     } else if (stockAfterApproval <= 1) {
         warnings.push(
-            `Low Stock Warning: There are ${totalStock} total units of ${request.item_name} (${currentlyApproved} currently approved). Approving this request will leave ${stockAfterApproval} unit(s) available.`
+            `Low Stock: There are ${totalStock} total units of ${request.item_name} (${currentlyApproved} currently approved). Approving this request will leave ${stockAfterApproval} unit(s) available.`
+        );
+    }
+
+    const until = new Date(request.needed_until).getTime();
+    const from = new Date(request.needed_from).getTime();
+    const diffInDays = (until - from) / (1000 * 60 * 60 * 24);
+    if (diffInDays > 14) {
+        warnings.push(
+            `Long Rental: This request spans ${diffInDays} days (${request.needed_from} to ${request.needed_until}).`
         );
     }
 

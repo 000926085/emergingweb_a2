@@ -56,6 +56,16 @@ export default function NavLinks() {
               </Link>
             </li>
           )}
+          {(status === 'authenticated' && session?.user?.role === "Depot Staff") && (
+            <li className="nav-item">
+              <Link
+                className={`nav-link ${pathname === '/manage_equipment' ? 'active text-primary fw-semibold' : ''}`}
+                href="/manage_equipment"
+              >
+                Manage Equipment
+              </Link>
+            </li>
+          )}
           {status === 'loading' ? null : status === 'authenticated' ? (
             <li className="nav-item">
               <button
