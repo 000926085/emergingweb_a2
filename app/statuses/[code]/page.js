@@ -6,14 +6,14 @@ export default async function Statuses({params})
 
     const db = await getDb();
     const request = await db.get(
-        'SELECT tracking_code, status FROM loan_requests WHERE tracking_code = ?',
+        'SELECT * FROM loan_requests WHERE tracking_code = ?',
         [decodeURIComponent(code)]
     );
 
     return (
         <div className='mx-3'>
             <h1>Status of Request: {code}</h1>
-            <p>{JSON.stringify(request)}</p>
+            <h3>Your request is: {request.status}</h3>
         </div>
     );
 }

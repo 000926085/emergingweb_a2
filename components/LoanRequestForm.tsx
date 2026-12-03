@@ -52,6 +52,22 @@ export function LoanRequestForm({departments, items}: LoanRequestFormProps) {
         if (successMessage) setSuccessMessage(null);
     };
 
+    function toLoanRequestPayload(form: LoanRequestFormState): LoanRequest {
+        const trimmedNotes = form.notes.trim();
+
+        return {
+            date: new Date(),
+            requestedBy: form.requestedBy.trim(),
+            department: Number(form.department),
+            item_requested: Number(form.itemRequested),
+            reason: form.reason.trim(),
+            needed_from: form.neededFrom.trim(),
+            needed_until: form.neededUntil.trim(),
+            status: "Pending",
+            ...(trimmedNotes ? { notes: trimmedNotes } : {}),
+        };
+    }
+
     function validateForm(): string[] {
         const validationErrors: string[] = [];
 
@@ -122,7 +138,9 @@ export function LoanRequestForm({departments, items}: LoanRequestFormProps) {
         setSuccessMessage(null);
 
         try {
-            const result = await addRequest(formData);
+            const payload: LoanRequest = toLoanRequestPayload(formData);
+            const result = await addRequest(payload);
+
             if (!result?.ok) {
                 setErrors([result?.error ?? "Could not save the loan request."]);
                 return;
@@ -219,7 +237,7 @@ export function LoanRequestForm({departments, items}: LoanRequestFormProps) {
                     <div className="col">
                         <label htmlFor="neededFrom">Needed From</label>
                         <input 
-                            type="text" 
+                            type="date" 
                             className="form-control" 
                             id="neededFrom" 
                             value={formData.neededFrom}
@@ -229,7 +247,7 @@ export function LoanRequestForm({departments, items}: LoanRequestFormProps) {
                     <div className="col">
                         <label htmlFor="neededUntil">Needed Until</label>
                         <input 
-                            type="text" 
+                            type="date" 
                             className="form-control" 
                             id="neededUntil" 
                             value={formData.neededUntil}
