@@ -6,8 +6,9 @@ const { COORDINATOR_USER, COORDINATOR_PASS,
         DEPOT_STAFF_USER, DEPOT_STAFF_PASS
 } = process.env;
 
-if (!COORDINATOR_PASS || !DEPOT_STAFF_PASS) {
-    console.error("COORDINATOR_PASS and DEPOT_STAFF_PASS must be set in your .env file.");
+if (!COORDINATOR_USER || !COORDINATOR_PASS 
+    || !DEPOT_STAFF_USER || !DEPOT_STAFF_PASS) {
+    console.error("COORDINATOR_USER, COORDINATOR_PASS, DEPOT_STAFF_USER, and DEPOT_STAFF_PASS must all be set in your .env file.");
     process.exit(1);
 }
 
@@ -46,7 +47,7 @@ const depotStaffPassword = await bcrypt.hash(DEPOT_STAFF_PASS, 10);
 
         db.run(`CREATE TABLE items (
             item_id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name INTEGER NOT NULL,
+            name TEXT NOT NULL,
             category TEXT NOT NULL,
             stock INTEGER NOT NULL
         )`);
@@ -88,12 +89,12 @@ const depotStaffPassword = await bcrypt.hash(DEPOT_STAFF_PASS, 10);
         insertDepartment.run(6, "Athletics")
         insertDepartment.finalize();
 
-        const insertItem = db.prepare('INSERT INTO Items (name, category, stock) VALUES (?, ?, ?)');
-        insertItem.run("HDMI Projector", "Visual", "24");
-        insertItem.run("Wireless Mic", "Audio", "48");
-        insertItem.run("Extension Cord", "Electrical", "64");
-        insertItem.run("Laptop Cart", "Utility", "36");
-        insertItem.run("Whiteboard on Wheels", "Utility", "12");
+        const insertItem = db.prepare('INSERT INTO items (name, category, stock) VALUES (?, ?, ?)');
+        insertItem.run("HDMI Projector", "Visual", 24);
+        insertItem.run("Wireless Mic", "Audio", 48);
+        insertItem.run("Extension Cord", "Electrical", 64);
+        insertItem.run("Laptop Cart", "Utility", 36);
+        insertItem.run("Whiteboard on Wheels", "Utility", 12);
         insertItem.finalize();
 
         const insertRequest = db.prepare(`INSERT INTO loan_requests 
