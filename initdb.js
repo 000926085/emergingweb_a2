@@ -90,11 +90,11 @@ const depotStaffPassword = await bcrypt.hash(DEPOT_STAFF_PASS, 10);
         insertDepartment.finalize();
 
         const insertItem = db.prepare('INSERT INTO items (name, category, stock) VALUES (?, ?, ?)');
-        insertItem.run("HDMI Projector", "Visual", 24);
-        insertItem.run("Wireless Mic", "Audio", 48);
-        insertItem.run("Extension Cord", "Electrical", 64);
-        insertItem.run("Laptop Cart", "Utility", 36);
-        insertItem.run("Whiteboard on Wheels", "Utility", 12);
+        insertItem.run("HDMI Projector", "Visual", 2);
+        insertItem.run("Wireless Mic", "Audio", 1);
+        insertItem.run("Extension Cord", "Electrical", 3);
+        insertItem.run("Laptop Cart", "Utility", 2);
+        insertItem.run("Whiteboard on Wheels", "Utility", 3);
         insertItem.finalize();
 
         const insertRequest = db.prepare(`INSERT INTO loan_requests 
@@ -109,6 +109,16 @@ const depotStaffPassword = await bcrypt.hash(DEPOT_STAFF_PASS, 10);
             "Movie night.", 
             "2026-11-20 18:00:00", 
             "2026-11-21 10:00:00", 
+            "Pending"              
+        );
+        insertRequest.run(
+            "B002", 
+            "Chesed", 
+            2, 
+            5, 
+            "Need an extra board for a lecture.", 
+            "2026-12-03 18:00:00", 
+            "2026-12-05 10:00:00", 
             "Pending"              
         );
         insertRequest.finalize();

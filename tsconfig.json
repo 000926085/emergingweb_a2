@@ -33,7 +33,7 @@
     "**/*.mts",
     "**/*.ts",
     "**/*.tsx"
-  ],
+, "app/requests/page.js" , "app/login/page.js" ],
   "exclude": [
     "node_modules"
   ]

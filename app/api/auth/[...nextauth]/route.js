@@ -22,9 +22,13 @@ export const authOptions = {
       async authorize(credentials) {
         const db = await openDB();
 
-        const user = await db.get("SELECT * FROM accounts WHERE username = ?", [
-          credentials.username
-        ]);
+        const user = await db.get(
+          `SELECT a.account_id AS id, a.username, a.password, r.name AS role
+          FROM accounts a
+          JOIN roles r ON a.role_id = r.role_id
+          WHERE a.username = ?`,
+          [credentials.username]
+        );
 
         if (!user) {
           console.log("No user found for", credentials.username);
@@ -48,23 +52,25 @@ export const authOptions = {
   ],
 
   callbacks: {
-    async jwt({ token, user }) {
-      if (user) {
-        token.id = user.id;
-        token.username = user.name;
-        token.role = user.role;
-      }
-      return token;
-    },
-    async session({ session, token }) {
-      if (session.user) {
-        session.user.id = token.id;
-        session.user.name = token.username;
-        session.user.role = token.role;
-      }
-      return session;
-    },
+  async jwt({ token, user }) {
+    console.log("JWT callback:", { token, user });
+    if (user) {
+      token.id = user.id;
+      token.username = user.name;
+      token.role = user.role;
+    }
+    return token;
   },
+  async session({ session, token }) {
+    console.log("Session callback:", { session, token });
+    if (session.user) {
+      session.user.id = token.id;
+      session.user.name = token.username;
+      session.user.role = token.role;
+    }
+    return session;
+  },
+},
 
   session: {
     strategy: "jwt"
