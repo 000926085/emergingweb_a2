@@ -5,7 +5,7 @@ export const revalidate = 60;
 export default async function Equipment() {
     const db = await getDb();
     const items = await db.all(
-        'SELECT * FROM items WHERE stock >= 1'
+        'SELECT * FROM items'
     );
 
     return (

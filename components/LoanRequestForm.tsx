@@ -18,7 +18,6 @@ interface LoanRequestFormState {
     reason: string;
     neededFrom: string;
     neededUntil: string;
-    notes: string;
 }
 
 const initialFormState: LoanRequestFormState = {
@@ -28,7 +27,6 @@ const initialFormState: LoanRequestFormState = {
     reason: "",
     neededFrom: "",
     neededUntil: "",
-    notes: "",
 };
 
 export function LoanRequestForm({departments, items}: LoanRequestFormProps) {
@@ -40,8 +38,7 @@ export function LoanRequestForm({departments, items}: LoanRequestFormProps) {
         itemRequested: "",
         reason: "",
         neededFrom: "",
-        neededUntil: "",
-        notes: "",
+        neededUntil: ""
     });
 
     const updateField = (
@@ -53,8 +50,6 @@ export function LoanRequestForm({departments, items}: LoanRequestFormProps) {
     };
 
     function toLoanRequestPayload(form: LoanRequestFormState): LoanRequest {
-        const trimmedNotes = form.notes.trim();
-
         return {
             date: new Date(),
             requestedBy: form.requestedBy.trim(),
@@ -63,8 +58,7 @@ export function LoanRequestForm({departments, items}: LoanRequestFormProps) {
             reason: form.reason.trim(),
             needed_from: form.neededFrom.trim(),
             needed_until: form.neededUntil.trim(),
-            status: "Pending",
-            ...(trimmedNotes ? { notes: trimmedNotes } : {}),
+            status: "Pending"
         };
     }
 
@@ -256,18 +250,6 @@ export function LoanRequestForm({departments, items}: LoanRequestFormProps) {
                     </div>
                 </div>
 
-                <div className="row mb-3">
-                    <div className="col">
-                        <label htmlFor="notes">Notes&nbsp;</label>
-                        <small id="notes" className="form-text text-muted">(Optional)</small>
-                        <textarea 
-                            className="form-control" 
-                            id="notes" 
-                            value={formData.notes}
-                            onChange={(e) => updateField("notes", e.target.value)}
-                        />
-                    </div>
-                </div>
                 <button type="submit"className="border rounded px-4 py-2">
                     Submit Loan Request
                 </button>

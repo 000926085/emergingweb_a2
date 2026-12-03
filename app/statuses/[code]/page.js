@@ -14,6 +14,9 @@ export default async function Statuses({params})
         <div className='mx-3'>
             <h1>Status of Request: {code}</h1>
             <h3>Your request is: {request.status}</h3>
+            {request.notes 
+            ? <p>Notes: {request.notes}</p>
+            : <p>No notes provided.</p>}
         </div>
     );
 }

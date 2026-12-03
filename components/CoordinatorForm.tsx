@@ -4,11 +4,12 @@ import { useState } from "react"
 import { updateLoanStatus } from "@/app/actions";
 import { useRouter } from "next/navigation";
 
-export function CoordinatorForm({request}) {
+export function CoordinatorForm({request, hasDanger}) {
     const router = useRouter();
     const [decision, setDecision] = useState(request.status);
     const isApproved = decision === 'Approved';
-    const [notes, setNotes] = useState(request.notes);
+    const isApproveBlocked = decision === 'Approved' && hasDanger;
+    const [notes, setNotes] = useState(request?.notes ?? "");
 
     async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
@@ -83,9 +84,13 @@ export function CoordinatorForm({request}) {
                     />
                 </div>
                 
-                <button type="submit"className="border rounded px-4 py-2">
-                    Submit
-                </button>
+                <button
+                type="submit"
+                disabled={isApproveBlocked}
+                className={`btn ${isApproveBlocked ? 'btn-secondary' : 'btn-primary'} px-4 py-2`}
+            >
+                {decision === 'Denied' ? 'Submit Denial' : 'Submit Approval'}
+            </button>
             </form>
         </div>
     );

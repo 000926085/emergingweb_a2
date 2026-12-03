@@ -59,9 +59,8 @@ export async function addRequest(input) {
                 reason,
                 needed_from,
                 needed_until,
-                status,
-                notes
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                status
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 trackingCode,
                 input.requestedBy,
@@ -70,8 +69,7 @@ export async function addRequest(input) {
                 input.reason,
                 input.needed_from,
                 input.needed_until,
-                input.status,
-                notes,
+                input.status
             ]
         );
 
@@ -89,8 +87,7 @@ export async function addRequest(input) {
                 needed_until: input.needed_until,
                 status: input.status,
                 picked: null,
-                returned: null,
-                notes,
+                returned: null
             },
         };
     } catch (err) {
@@ -103,19 +100,65 @@ export async function addRequest(input) {
 }
 
 export async function updateLoanStatus(decision, notes, request) {
+    const db = await getDb();
+
     try {
-        const db = await getDb();
-        const result = await db.run(
-            `UPDATE loan_requests
-            SET status = ?, notes = ?
-            WHERE id = ?`, [decision, notes, request.id]
+        await db.exec("BEGIN TRANSACTION");
+        const current = await db.get(
+            `SELECT l.id, l.status, l.itemRequested, i.stock
+            FROM loan_requests l
+            JOIN items i ON l.itemRequested = i.item_id
+            WHERE l.id = ?`,
+            [request.id]
         );
+
+        if (!current) {
+            await db.exec('ROLLBACK');
+            return { ok: false, error: "Loan request not found." };
+        } 
+
+        const wasApproved = current.status === 'Approved';
+        const isApproving = decision === 'Approved';
+        const isDenyingApproved = decision === 'Denied' && wasApproved;
+
+        if (isApproving && !wasApproved) {
+            const updatedItem = await db.run(
+                `UPDATE items
+                 SET stock = stock - 1
+                 WHERE item_id = ? AND stock > 0`,
+                [current.itemRequested]
+            );
+
+            if (updatedItem.changes === 0) {
+                await db.exec('ROLLBACK');
+                return {
+                    ok: false,
+                    error: "Cannot approve: no stock available for this item."
+                };
+            }
+        } else if (isDenyingApproved) {
+            await db.run(
+                `UPDATE items
+                 SET stock = stock + 1
+                 WHERE item_id = ?`,
+                [current.itemRequested]
+            );
+        }
+
+        await db.run(
+            `UPDATE loan_requests
+             SET status = ?, notes = ?
+             WHERE id = ?`,
+            [decision, notes, current.id]
+        );
+        await db.exec('COMMIT');
 
         return {
             ok: true,
             message: "Loan updated successfully."
-        }
+        };
     } catch (err) {
+        await db.exec('ROLLBACK').catch(() => {});
         return {
             ok: false,
             error: "Could not update the loan request.",

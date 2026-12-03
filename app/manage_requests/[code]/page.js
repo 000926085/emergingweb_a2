@@ -1,24 +1,70 @@
 import { getDb } from '@/lib/db';
 import { CoordinatorForm } from "@/components/CoordinatorForm"
 
-export default async function Requests({params})
-{
+export default async function Requests({params}) {
     const { code } = await params;
+    const decodedCode = decodeURIComponent(code);
     const db = await getDb();
+
     const request = await db.get(
-        `SELECT *
-        FROM loan_requests l 
-        JOIN items i ON l.itemRequested = i.item_id
-        WHERE tracking_code = ?`,
-        [decodeURIComponent(code)]
+        `SELECT l.*, i.name AS item_name, i.stock 
+         FROM loan_requests l 
+         JOIN items i ON l.itemRequested = i.item_id
+         WHERE l.tracking_code = ?`,
+        [decodedCode]
     );
+    
+    const approvedStats = await db.get(
+        `SELECT COUNT(*) as approved_count
+         FROM loan_requests
+         WHERE itemRequested = ? 
+            AND status = 'Approved' 
+            AND tracking_code != ?`,
+        [request.itemRequested, decodedCode]
+    );
+    const totalStock = request.stock ?? 0;
+    const currentlyApproved = approvedStats?.approved_count ?? 0;
+    const stockAfterApproval = totalStock - currentlyApproved - 1;
+
+    const warnings = [];
+    const dangers = [];
+    if (stockAfterApproval < 0) {
+        dangers.push(
+            `Out of Stock: There are ${totalStock} total units of ${request.item_name} and ${currentlyApproved} are already approved. No units remain to approve this request.`
+        );
+    } else if (stockAfterApproval <= 1) {
+        warnings.push(
+            `Low Stock Warning: There are ${totalStock} total units of ${request.item_name} (${currentlyApproved} currently approved). Approving this request will leave ${stockAfterApproval} unit(s) available.`
+        );
+    }
 
     return (
         <div className='mx-3'>
             <h1>Reviewing Request: {code}</h1>
             
-            <p>{JSON.stringify(request)}</p>
-            <CoordinatorForm request={request}/>
+            {dangers.length > 0 && (
+                <div className="alert alert-danger" role="alert">
+                    <strong>Cannot Approve:</strong>
+                    <ul className="mb-0 mt-1">
+                        {dangers.map((msg, idx) => (
+                            <li key={idx}>{msg}</li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+
+            {warnings.length > 0 && (
+                <div className="alert alert-warning" role="alert">
+                    <strong>Warnings:</strong>
+                    <ul className="mb-0 mt-1">
+                        {warnings.map((msg, idx) => (
+                            <li key={idx}>{msg}</li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+
+            <CoordinatorForm request={request} hasDanger={dangers.length > 0}/>
         </div>
     );
 }
