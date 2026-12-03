@@ -12,6 +12,7 @@
     "dotenv": "^18.0.10",
     "json-server": "^1.0.0-beta.15",
     "next": "16.4.5",
+    "next-auth": "^4.24.15",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "sqlite": "^5.1.1",

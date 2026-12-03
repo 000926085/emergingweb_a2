@@ -1,8 +1,8 @@
 'use client'
 
-import { useState } from "react"
-import { attemptLogin } from "@/app/actions";
-import { error } from "node:console";
+import { signIn, useSession } from "next-auth/react";
+import { useState, useEffect } from "react"
+import { useRouter } from "next/navigation";
 
 interface LoginFormState {
     username: string;
@@ -10,11 +10,18 @@ interface LoginFormState {
 }
 
 export function LoginForm() {
-    const [errors, setErrors] = useState<string>("");
     const [formData, setFormData] = useState<LoginFormState>({
         username: "",
         password: ""
     });
+
+    const router = useRouter();
+    const { status } = useSession();
+    useEffect(() => {
+        if (status === "authenticated" && !formData.username && !formData.password) {
+            router.push("/");
+        }
+    }, [status, router, formData]);
 
     const updateField = (
         field: keyof LoginFormState, 
@@ -25,23 +32,18 @@ export function LoginForm() {
 
     async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
-        setErrors("");
 
-        const result = await attemptLogin(formData);
-        if (!result.ok) {
-            setErrors(result.error);
-            return;
-        }
+        const res = await signIn("credentials", {
+            redirect: false,
+            username: formData.username,
+            password: formData.password,
+        });
+        if (!res.error) router.push("/");
+        else alert("Invalid credentials, please try again.");
     }
 
     return (
         <div>
-            {errors.length > 0 && (
-                <div className="alert alert-danger" role="alert">
-                    <p>{errors}</p>
-                </div>
-            )}
-        
             <form onSubmit={handleSubmit}>
                 <div className="row mb-3">
                     <div className="col">

@@ -1,11 +1,14 @@
 'use client'
 
+import { useSession, signOut } from "next-auth/react";
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 
 export default function NavLinks() {
   const pathname = usePathname();
- 
+  const { data: session, status } = useSession();
+  console.log(status);
+
   return (
     <nav className="navbar navbar-expand-sm">
       <div className="container-fluid justify-content-center">
@@ -38,13 +41,26 @@ export default function NavLinks() {
                 Statuses
             </Link>
           </li>
-          <li className="nav-item">
-            <Link 
+          {status === 'loading' ? null : status === 'authenticated' ? (
+            <li className="nav-item">
+              <button
+                type="button"
+                className="nav-link"
+                onClick={() => signOut({ callbackUrl: '/' })}
+              >
+                Logout
+              </button>
+            </li>
+          ) : (
+            <li className="nav-item">
+              <Link
                 className={`nav-link ${pathname === '/login' ? 'active text-primary fw-semibold' : ''}`}
-                href="/login">
+                href="/login"
+              >
                 Login
-            </Link>
-          </li>
+              </Link>
+            </li>
+          )}
         </ul>
       </div>
     </nav>

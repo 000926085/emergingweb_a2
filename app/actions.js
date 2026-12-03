@@ -1,7 +1,6 @@
 'use server'
 
 import crypto from "node:crypto";
-const bcrypt = require('bcrypt');
 import { getDb } from '../lib/db';
 import { redirect } from 'next/navigation';
 
@@ -26,32 +25,23 @@ export async function lookupStatus(rawCode) {
     redirect(`/statuses/${encodeURIComponent(code)}`);
 }
 
-export async function attemptLogin(formData) {
-    const username = formData.username
-    const rawPassword = formData.password
-
+export async function lookupRole(username) {
     const db = await getDb();
-    const account = await db.get(
-        "SELECT * FROM accounts WHERE username = ?",
+    const row = await db.get(
+        `SELECT roles.name AS role_name 
+        FROM accounts 
+        JOIN roles ON accounts.role_id = roles.role_id 
+        WHERE accounts.username = ?`,
         [username]
     );
 
-    if (!account) {
+    if (!row?.role_name) {
         return {
-            ok: false,
-            error: "Invalid credentials."
-        }
-    }
-
-    const isPasswordValid = await bcrypt.compare(rawPassword, account.password);
-    if (!isPasswordValid) {
-        return {
-            ok: false,
-            error: "Invalid credentials."
+            error: `No role found for ${username}.`,
         };
     }
 
-    return { ok: true };
+    return { role: row.role_name };
 }
 
 export async function addRequest(input) {
