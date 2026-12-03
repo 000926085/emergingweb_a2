@@ -101,3 +101,24 @@ export async function addRequest(input) {
         };
     }
 }
+
+export async function updateLoanStatus(decision, notes, request) {
+    try {
+        const db = await getDb();
+        const result = await db.run(
+            `UPDATE loan_requests
+            SET status = ?, notes = ?
+            WHERE id = ?`, [decision, notes, request.id]
+        );
+
+        return {
+            ok: true,
+            message: "Loan updated successfully."
+        }
+    } catch (err) {
+        return {
+            ok: false,
+            error: "Could not update the loan request.",
+        };
+    }
+}

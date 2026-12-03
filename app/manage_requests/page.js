@@ -42,7 +42,15 @@ export default async function ManageRequests() {
                         </div>
 
                         <div className="d-flex align-items-center gap-2">
-                            <span className="border rounded px-2 py-1">
+                            <span
+                                className={`border rounded px-2 py-1 ${
+                                    r.status === 'Approved'
+                                    ? 'text-success'
+                                    : r.status === 'Denied'
+                                    ? 'text-danger'
+                                    : 'text-secondary'
+                                }`}
+                                >
                                 {r.status}
                             </span>
                             <Link
