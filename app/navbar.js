@@ -47,14 +47,24 @@ export default function NavLinks() {
             </>
           )}
           {(status === 'authenticated' && session?.user?.role === "Coordinator") && (
-            <li className="nav-item">
-              <Link
-                className={`nav-link ${pathname === '/manage_requests' ? 'active text-primary fw-semibold' : ''}`}
-                href="/manage_requests"
-              >
-                Manage Requests
-              </Link>
-            </li>
+            <>
+              <li className="nav-item">
+                <Link
+                  className={`nav-link ${pathname === '/manage_requests' ? 'active text-primary fw-semibold' : ''}`}
+                  href="/manage_requests"
+                >
+                  Manage Requests
+                </Link>
+              </li>
+              <li className="nav-item">
+                <Link
+                  className={`nav-link ${pathname === '/manage_api' ? 'active text-primary fw-semibold' : ''}`}
+                  href="/manage_api"
+                >
+                  Manage API
+                </Link>
+              </li>
+            </>
           )}
           {(status === 'authenticated' && session?.user?.role === "Depot Staff") && (
             <li className="nav-item">

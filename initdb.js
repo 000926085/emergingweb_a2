@@ -26,6 +26,7 @@ const depotStaffPassword = await bcrypt.hash(DEPOT_STAFF_PASS, 10);
         db.run('DROP TABLE IF EXISTS items');
         db.run('DROP TABLE IF EXISTS departments');
         db.run('DROP TABLE IF EXISTS roles');
+        db.run('DROP TABLE IF EXISTS api_settings');
 
         db.run(`CREATE TABLE departments (
             department_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -69,6 +70,11 @@ const depotStaffPassword = await bcrypt.hash(DEPOT_STAFF_PASS, 10);
             notes TEXT,
             FOREIGN KEY (itemRequested) REFERENCES items(item_id),
             FOREIGN KEY (department) REFERENCES departments(department_id)
+        )`);
+
+        db.run(`CREATE TABLE api_settings (
+            route TEXT NOT NULL,
+            enabled BOOLEAN
         )`);
 
         const insertRole = db.prepare('INSERT INTO roles (role_id, name) VALUES (?, ?)');
@@ -123,6 +129,12 @@ const depotStaffPassword = await bcrypt.hash(DEPOT_STAFF_PASS, 10);
             "Pending"              
         );
         insertRequest.finalize();
+
+        const apiRequest = db.prepare(`INSERT INTO api_settings 
+            (route, enabled) VALUES (?, ?)`);
+        apiRequest.run("allRequests", true);
+        apiRequest.run("statusRequests", true);
+        apiRequest.finalize();
 
         db.run("SELECT 1", () => {
             db.close();
