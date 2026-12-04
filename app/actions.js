@@ -105,7 +105,7 @@ export async function updateLoanStatus(decision, notes, request) {
     try {
         await db.exec("BEGIN TRANSACTION");
         const current = await db.get(
-            `SELECT l.id, l.status, l.itemRequested, i.stock
+            `SELECT l.id, l.status, l.itemRequested, i.stock, i.available
             FROM loan_requests l
             JOIN items i ON l.itemRequested = i.item_id
             WHERE l.id = ?`,
@@ -124,8 +124,8 @@ export async function updateLoanStatus(decision, notes, request) {
         if (isApproving && !wasApproved) {
             const updatedItem = await db.run(
                 `UPDATE items
-                 SET stock = stock - 1
-                 WHERE item_id = ? AND stock > 0`,
+                 SET available = available - 1
+                 WHERE item_id = ? AND available > 0`,
                 [current.itemRequested]
             );
 
@@ -133,13 +133,13 @@ export async function updateLoanStatus(decision, notes, request) {
                 await db.exec('ROLLBACK');
                 return {
                     ok: false,
-                    error: "Cannot approve: no stock available for this item."
+                    error: "Cannot approve: no available units left for this item."
                 };
             }
         } else if (isDenyingApproved) {
             await db.run(
                 `UPDATE items
-                 SET stock = stock + 1
+                 SET available = available + 1
                  WHERE item_id = ?`,
                 [current.itemRequested]
             );
@@ -162,6 +162,93 @@ export async function updateLoanStatus(decision, notes, request) {
         return {
             ok: false,
             error: "Could not update the loan request.",
+        };
+    }
+}
+
+export async function modifyPickupStatus(request) {
+    const db = await getDb();
+
+    try {
+        await db.exec("BEGIN TRANSACTION");
+        const current = await db.get(
+            `SELECT l.id, l.status, l.itemRequested, i.stock, i.available
+             FROM loan_requests l
+             JOIN items i ON l.itemRequested = i.item_id
+             WHERE l.id = ?`,
+            [request.id]
+        );
+
+        if (!current) {
+            await db.exec("ROLLBACK");
+            return { ok: false, error: "Loan request not found." };
+        }
+
+        const pickedDate = new Date().toISOString().slice(0, 10);
+        await db.run(
+            `UPDATE loan_requests
+             SET picked = ?
+             WHERE id = ?`,
+            [pickedDate, current.id]
+        );
+
+        await db.exec("COMMIT");
+        return {
+            ok: true,
+            message: "Equipment checked out successfully."
+        };
+    } catch (err) {
+        return {
+            ok: false,
+            error: "Could not update the loan request."
+        }
+    }
+}
+
+export async function modifyReturnStatus(request) {
+    const db = await getDb();
+
+    try {
+        await db.exec("BEGIN TRANSACTION");
+
+        const current = await db.get(
+            `SELECT l.id, l.status, l.itemRequested, i.stock, i.available
+             FROM loan_requests l
+             JOIN items i ON l.itemRequested = i.item_id
+             WHERE l.id = ?`,
+            [request.id]
+        );
+
+        if (!current) {
+            await db.exec("ROLLBACK");
+            return { ok: false, error: "Loan request not found." };
+        }
+
+        const returnedDate = new Date().toISOString().slice(0, 10); 
+        await db.run(
+            `UPDATE loan_requests
+             SET status = 'Returned', returned = ?
+             WHERE id = ?`,
+            [returnedDate, current.id]
+        );
+
+        await db.run(
+            `UPDATE items
+             SET available = MIN(stock, available + 1)
+             WHERE item_id = ?`,
+            [current.itemRequested]
+        );
+
+        await db.exec("COMMIT");
+        return {
+            ok: true,
+            message: "Equipment returned successfully."
+        };
+    } catch (err) {
+        await db.exec("ROLLBACK").catch(() => {});
+        return {
+            ok: false,
+            error: "Could not update the loan request."
         };
     }
 }

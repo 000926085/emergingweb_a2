@@ -7,35 +7,32 @@ export default async function Requests({params}) {
     const db = await getDb();
 
     const request = await db.get(
-        `SELECT l.*, i.name AS item_name, i.stock 
-         FROM loan_requests l 
+        `SELECT l.*, i.name AS item_name, i.stock, i.available
+         FROM loan_requests l
          JOIN items i ON l.itemRequested = i.item_id
          WHERE l.tracking_code = ?`,
         [decodedCode]
     );
-    
-    const approvedStats = await db.get(
-        `SELECT COUNT(*) as approved_count
-         FROM loan_requests
-         WHERE itemRequested = ? 
-            AND status = 'Approved' 
-            AND tracking_code != ?`,
-        [request.itemRequested, decodedCode]
-    );
+
     const totalStock = request.stock ?? 0;
-    const currentlyApproved = approvedStats?.approved_count ?? 0;
-    const stockAfterApproval = totalStock - currentlyApproved - 1;
+    const currentAvailable = request.available ?? 0;
+    const alreadyCommitted = Math.max(0, totalStock - currentAvailable);
+
+    const willConsumeUnit = request.status !== 'Approved';
+    const availableAfterApproval = willConsumeUnit
+        ? currentAvailable - 1
+        : currentAvailable;
 
     const warnings = [];
     const dangers = [];
-    
-    if (stockAfterApproval < 0) {
+
+    if (availableAfterApproval < 0) {
         dangers.push(
-            `Out of Stock: There are ${totalStock} total units of ${request.item_name} and ${currentlyApproved} are already approved. No units remain to approve this request.`
+            `Out of Stock: ${request.item_name} has ${currentAvailable} of ${totalStock} units available (${alreadyCommitted} currently reserved or checked out). No units remain to approve this request.`
         );
-    } else if (stockAfterApproval <= 1) {
+    } else if (availableAfterApproval <= 1) {
         warnings.push(
-            `Low Stock: There are ${totalStock} total units of ${request.item_name} (${currentlyApproved} currently approved). Approving this request will leave ${stockAfterApproval} unit(s) available.`
+            `Low Stock: ${request.item_name} has ${currentAvailable} of ${totalStock} units available (${alreadyCommitted} currently reserved or checked out). Approving this request will leave ${availableAfterApproval} unit(s) available.`
         );
     }
 

@@ -49,7 +49,8 @@ const depotStaffPassword = await bcrypt.hash(DEPOT_STAFF_PASS, 10);
             item_id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
             category TEXT NOT NULL,
-            stock INTEGER NOT NULL
+            stock INTEGER NOT NULL,
+            available INTEGER NOT NULL
         )`);
 
         db.run(`CREATE TABLE loan_requests (
@@ -63,8 +64,8 @@ const depotStaffPassword = await bcrypt.hash(DEPOT_STAFF_PASS, 10);
             needed_from DATETIME NOT NULL,
             needed_until DATETIME NOT NULL,
             status TEXT NOT NULL,
-            picked TEXT,
-            returned TEXT,
+            picked DATETIME,
+            returned DATETIME,
             notes TEXT,
             FOREIGN KEY (itemRequested) REFERENCES items(item_id),
             FOREIGN KEY (department) REFERENCES departments(department_id)
@@ -89,12 +90,12 @@ const depotStaffPassword = await bcrypt.hash(DEPOT_STAFF_PASS, 10);
         insertDepartment.run(6, "Athletics")
         insertDepartment.finalize();
 
-        const insertItem = db.prepare('INSERT INTO items (name, category, stock) VALUES (?, ?, ?)');
-        insertItem.run("HDMI Projector", "Visual", 2);
-        insertItem.run("Wireless Mic", "Audio", 1);
-        insertItem.run("Extension Cord", "Electrical", 3);
-        insertItem.run("Laptop Cart", "Utility", 2);
-        insertItem.run("Whiteboard on Wheels", "Utility", 3);
+        const insertItem = db.prepare('INSERT INTO items (name, category, stock, available) VALUES (?, ?, ?, ?)');
+        insertItem.run("HDMI Projector", "Visual", 2, 2);
+        insertItem.run("Wireless Mic", "Audio", 1, 1);
+        insertItem.run("Extension Cord", "Electrical", 3, 3);
+        insertItem.run("Laptop Cart", "Utility", 2, 2);
+        insertItem.run("Whiteboard on Wheels", "Utility", 3, 3);
         insertItem.finalize();
 
         const insertRequest = db.prepare(`INSERT INTO loan_requests 

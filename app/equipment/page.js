@@ -1,4 +1,5 @@
 import { getDb } from '../../lib/db';
+import { revalidatePath } from "next/cache";
 
 export const revalidate = 60;
 
@@ -17,7 +18,8 @@ export default async function Equipment() {
                     <tr>
                         <th scope="col">Item</th>
                         <th scope="col">Category</th>
-                        <th scope="col">Stock</th>
+                        <th scope="col">Available</th>
+                        <th scope="col">Total Stock</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -25,6 +27,9 @@ export default async function Equipment() {
                         <tr key={item.item_id}>
                             <td scope="row">{item.name}</td>
                             <td>{item.category}</td>
+                            <td style={{color: item.available == 0 ? 'red' : ''}}>
+                                {item.available}
+                            </td>
                             <td>{item.stock}</td>
                         </tr>
                     ))}

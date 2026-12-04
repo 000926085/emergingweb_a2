@@ -17,16 +17,19 @@ export default async function ManageRequests() {
 
     const db = await getDb();
     const requests = await db.all(
-        `SELECT r.*, i.name AS itemName, d.name AS departmentName FROM loan_requests r
+        `SELECT r.*, i.name AS itemName, d.name AS departmentName 
+        FROM loan_requests r
         JOIN items i ON r.itemRequested = i.item_id
-        JOIN departments d ON r.department = d.department_id`
+        JOIN departments d ON r.department = d.department_id
+        WHERE r.status != 'Returned'`
     );
 
     return (
         <div className="mx-3 my-3">
             <h1 className="mb-3">Manage Requests</h1>
     
-            <div className="d-flex flex-column gap-2">
+            {requests.length > 0 
+            ? <div className="d-flex flex-column gap-2">
                 {requests.map((r) => (
                     <div key={r.tracking_code} className="border rounded p-3 d-flex justify-content-between align-items-center">
                         <div>
@@ -64,6 +67,7 @@ export default async function ManageRequests() {
                     </div>
                 ))}
             </div>
+            : <p>There are no outgoing loan requests at this time.</p>}
         </div>
     );
 }
