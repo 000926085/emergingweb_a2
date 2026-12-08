@@ -1,9 +1,11 @@
 'use client'
 
+import { useSession, signOut } from "next-auth/react";
 import { useState } from "react";
 import { lookupStatus } from "../actions";
 
 export default function StatusRequests() {
+    const { data: session, status } = useSession();
     const [trackingCode, setTrackingCode] = useState('');
     const [error, setError] = useState('');
 
@@ -17,6 +19,20 @@ export default function StatusRequests() {
         if (result?.error) {
             setError(result.error);
         }
+    }
+
+    if (status == "authenticated") {
+        return (
+            <div style={{ textAlign: "center", marginTop: "3rem" }}>
+                <h2>Access Denied</h2>
+                <p>Authenticated users may not view this page. You must logout to become a Requester first.</p>
+                <span 
+                style={{textDecoration: 'underline', color: 'blue', cursor: 'pointer'}}
+                onClick={() => signOut({ callbackUrl: '/' })}>
+                    Logout
+                </span>
+            </div>
+        );
     }
 
     return (
